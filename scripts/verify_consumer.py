@@ -86,8 +86,8 @@ def status(req, directory=None):
 def run(req, suffix=''):
     return invoke('consumer-run', '--request', str(write_request(req, suffix)))
 
-def launch(req):
-    proc = subprocess.Popen([binary, '--state-dir', str(state), 'consumer-run', '--request', str(write_request(req))],
+def launch(request_path):
+    proc = subprocess.Popen([binary, '--state-dir', str(state), 'consumer-run', '--request', str(request_path)],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     processes.append(proc)
     return proc
@@ -139,8 +139,10 @@ try:
     check('wrong-answer control remains a failed result despite successful compute', observed['status'] == 'succeeded' and wrong_answer == 41 and not match and not observed['grade_published'])
     concurrent = request('concurrent')
     preflight(concurrent)
-    one = launch(concurrent)
-    two = launch(concurrent)
+    # Both readers must see the same fully published request throughout the race.
+    concurrent_path = write_request(concurrent)
+    one = launch(concurrent_path)
+    two = launch(concurrent_path)
     receipts = [finish(one), finish(two)]
     check('concurrent duplicate has one fresh admission', sum(not r['reused'] for r in receipts) == 1
           and len({r['binding_sha256'] for r in receipts}) == 1)
@@ -148,7 +150,7 @@ try:
     check('concurrent job ends with one 30-second charge', final['cleanup_verified'] and final['compute']['charged_cpu_seconds'] == 30)
     crash = request('killed', sleep=True)
     crash_id = preflight(crash)['request_id']
-    proc = launch(crash)
+    proc = launch(write_request(crash))
     until = time.monotonic() + 10
     running = None
     while time.monotonic() < until:
