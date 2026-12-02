@@ -47,6 +47,13 @@ target identity, one-Pod admission, conservative accounting and owned cleanup.
 It has no live client, credential reader or CLI selection. Docker remains the
 current development/acceptance backend; Kubernetes runtime qualification is open.
 
+## University of Arizona HPC
+
+Generate a finite, single-node CPU batch script with `outfitter ua-hpc-plan`.
+The [operator walkthrough](docs/UA-HPC-BATCH.md) covers generating the script
+locally, submitting a shared-filesystem workload, checking its exit status and
+cancelling the job. Live campus qualification is pending.
+
 ## Why
 
 EduCloud replaces GitHub Classroom without locking educators to one vendor. The
