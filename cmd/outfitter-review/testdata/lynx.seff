@@ -1,0 +1,10 @@
+Job ID: 1042
+Cluster: lynx
+State: COMPLETED (exit code 0)
+Nodes: 1
+Cores per node: 8
+CPU Utilized: 00:45:00
+CPU Efficiency: 18.75% of 04:00:00 core-walltime
+Job Wall-clock time: 00:30:00
+Memory Utilized: 30.40 GB
+Memory Efficiency: 95.00% of 32.00 GB
