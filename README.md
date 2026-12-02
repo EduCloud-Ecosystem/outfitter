@@ -49,6 +49,8 @@ current development/acceptance backend; Kubernetes runtime qualification is open
 
 ## University of Arizona HPC
 
+Review completed jobs with the [staff workload advisor](docs/STAFF-WORKLOAD-REVIEW.md). It reads local CPU, memory and optional GPU measurements and proposes checks for a human reviewer.
+
 Generate a finite, single-node CPU batch script with `outfitter ua-hpc-plan`.
 The [operator walkthrough](docs/UA-HPC-BATCH.md) covers generating the script
 locally, submitting a shared-filesystem workload, checking its exit status and
