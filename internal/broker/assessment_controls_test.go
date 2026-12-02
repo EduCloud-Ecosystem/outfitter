@@ -184,8 +184,6 @@ func TestExecutionConstructorCloseUncertaintyIsSticky(t *testing.T) {
 	for _, kind := range []string{"collector", "transport"} {
 		t.Run(kind, func(t *testing.T) {
 			f := newExecutionFixture(t)
-			s := f.seal(t)
-			c := executionControl(f, s, 0)
 			var closed atomic.Int32
 			// Fail the first uncertainty publication as well: a later successful
 			// Close must not turn a nonnil+error constructor into confirmation.
@@ -209,10 +207,12 @@ func TestExecutionConstructorCloseUncertaintyIsSticky(t *testing.T) {
 					return executionCloserFunc(func() error { closed.Add(1); return nil }), errors.New("nonnull constructor failure")
 				}
 			}
+			// Sealing can start the watcher. Keep its one-shot hook stable until cleanup.
+			s := f.seal(t)
+			c := executionControl(f, s, 0)
 			if _, e := f.b.RunAssessmentOnce(context.Background(), c); e == nil {
 				t.Fatal("constructor uncertainty accepted")
 			}
-			f.b.assessment.owned.fault = nil
 			_, a, e := f.b.assessmentAttempt(c.Binding, *c.Slot)
 			if e != nil {
 				t.Fatal(e)
