@@ -229,6 +229,7 @@ func TestMain(m *testing.M) {
 }
 
 type ownedProcessFixture struct {
+	observer                                     *ledger.Store
 	t                                            *testing.T
 	state, root, clock, pid, exit                string
 	ownerRead, ownerWrite, watchRead, watchWrite *os.File
@@ -266,6 +267,12 @@ func newOwnedProcessFixture(t *testing.T) *ownedProcessFixture {
 	cmd.Env = append(os.Environ(), "OUTFITTER_OWNED_TEST_SEED="+f.state)
 	if raw, e := cmd.CombinedOutput(); e != nil {
 		t.Fatalf("seed: %v %s", e, raw)
+	}
+	// Pin the observer before the watcher can atomically replace the journal.
+	// Each subsequent view reads the current journal under the real ledger lock.
+	f.observer, e = ledger.Open(f.state, false)
+	if e != nil {
+		t.Fatal(e)
 	}
 	f.setClock(ownedClock{Wall: time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC), TickMS: 1000, Epoch: strings.Repeat("a", 32)})
 	f.ownerRead, f.ownerWrite, e = os.Pipe()
@@ -343,12 +350,8 @@ func (f *ownedProcessFixture) accounting() []byte {
 }
 func (f *ownedProcessFixture) scope() owneddata.Scope {
 	f.t.Helper()
-	s, e := ledger.Open(f.state, false)
-	if e != nil {
-		f.t.Fatal(e)
-	}
 	var result owneddata.Scope
-	e = s.View(func(d ledger.Data) error { result = (*d.OwnedDataScopes)[strings.Repeat("4", 32)]; return nil })
+	e := f.observer.View(func(d ledger.Data) error { result = (*d.OwnedDataScopes)[strings.Repeat("4", 32)]; return nil })
 	if e != nil {
 		f.t.Fatal(e)
 	}
