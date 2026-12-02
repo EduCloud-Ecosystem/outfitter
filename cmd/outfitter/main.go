@@ -22,12 +22,41 @@ import (
 	"github.com/EduCloud-Ecosystem/outfitter/internal/provider"
 	"github.com/EduCloud-Ecosystem/outfitter/internal/provider/docker"
 	"github.com/EduCloud-Ecosystem/outfitter/internal/provider/jetstream2"
+	"github.com/EduCloud-Ecosystem/outfitter/internal/provider/slurm"
 )
 
 var errReportedPreflight = errors.New("preflight resource checks failed")
 var errReportedOwned = errors.New("owned-data reply already emitted")
 
+func uaHPCPlan(args []string, out, diagnostics io.Writer) error {
+	flags := flag.NewFlagSet("ua-hpc-plan", flag.ContinueOnError)
+	flags.SetOutput(diagnostics)
+	account := flags.String("account", "", "UA HPC PI group")
+	cpus := flags.Int64("cpus", 1, "CPUs for one task")
+	minutes := flags.Int64("minutes", 0, "walltime in whole minutes")
+	budget := flags.Int64("budget-cpu-minutes", 0, "per-job ceiling in CPU-minutes")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() != 0 {
+		return errors.New("pass the workload to sbatch after reviewing the batch file")
+	}
+	return slurm.WriteUABatch(out, *account, *cpus, *minutes, *budget)
+}
+
 func main() {
+	// A redirected plan must contain only a valid batch script, including on errors.
+	if len(os.Args) >= 2 && os.Args[1] == "ua-hpc-plan" {
+		err := uaHPCPlan(os.Args[2:], os.Stdout, os.Stderr)
+		if errors.Is(err, flag.ErrHelp) {
+			return
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		return
+	}
 	if e := execute(); e != nil {
 		if !errors.Is(e, errReportedPreflight) && !errors.Is(e, errReportedOwned) {
 			json.NewEncoder(os.Stdout).Encode(map[string]string{"error": e.Error()})
